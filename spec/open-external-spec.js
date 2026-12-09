@@ -36,12 +36,14 @@ describe("open-external", () => {
           label: "Open Externally",
           isDefault: false,
           destinations: ["current"],
+          sideEffect: true,
         },
         {
           id: "open-external:show",
           label: "Show in Folder",
           isDefault: false,
           destinations: ["current"],
+          sideEffect: true,
         },
       ]);
       expect(open).not.toHaveBeenCalled();
@@ -60,12 +62,14 @@ describe("open-external", () => {
           label: "Open Externally",
           isDefault: true,
           destinations: ["current"],
+          sideEffect: true,
         },
         {
           id: "open-external:show",
           label: "Show in Folder",
           isDefault: false,
           destinations: ["current"],
+          sideEffect: true,
         },
         {
           id: "text-editor",
@@ -76,7 +80,7 @@ describe("open-external", () => {
       ]);
       await lumine.workspace.open(__filename);
 
-      expect(open).toHaveBeenCalledOnceWith(__filename);
+      expect(open).toHaveBeenCalledOnceWith(__filename, undefined);
       expect(show).not.toHaveBeenCalled();
       expect(pane.getItems()).toEqual([]);
     });
@@ -86,11 +90,11 @@ describe("open-external", () => {
       const show = spyOn(main, "showInFolder").and.resolveTo("");
 
       await lumine.workspace.open(__filename, { opener: "open-external" });
-      expect(open).toHaveBeenCalledOnceWith(__filename);
+      expect(open).toHaveBeenCalledOnceWith(__filename, undefined);
       expect(show).not.toHaveBeenCalled();
 
       await lumine.workspace.open(__filename, { opener: "open-external:show" });
-      expect(show).toHaveBeenCalledOnceWith(__filename);
+      expect(show).toHaveBeenCalledOnceWith(__filename, undefined);
       expect(open).toHaveBeenCalledTimes(1);
       expect(pane.getItems()).toEqual([]);
     });
@@ -114,12 +118,14 @@ describe("open-external", () => {
           label: "Open Externally",
           isDefault: false,
           destinations: ["current"],
+          sideEffect: true,
         },
         {
           id: "open-external:show",
           label: "Show in Folder",
           isDefault: false,
           destinations: ["current"],
+          sideEffect: true,
         },
       ]);
       expect(open).not.toHaveBeenCalled();
