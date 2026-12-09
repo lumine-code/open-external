@@ -93,8 +93,6 @@ Register a handler only when it can actually do the job. A handler that claims `
 
 Both operations take a path rather than a URI. Once the chain has declined, the path is checked against the filesystem before the platform is asked, and a path that is no longer there raises a warning notification instead. That check comes **after** the handlers, so a handler serving paths that were never on this filesystem is unaffected by it.
 
-The optional `busy-signal` service reports each path from handler selection through completion, whether a command, a workspace opener, or a service caller started the operation. For system opens, completion means the platform answered the request. Each path clears its progress independently. Removing the Busy Signal connection clears its reports while the operations continue.
-
 ## Teardown
 
 Each request snapshots the registered priority order. Handlers added while it waits enter the next request, and a handler removed before its turn is skipped. A non-null result from a handler already invoked still counts as handled after that registration retires, since its external action may already have happened. Deactivation stops remaining handlers and platform fallback; errors from retired handlers or path checks are ignored.

@@ -163,6 +163,27 @@ describe("open-external", () => {
       expect(main.pathsForEvent({ target: row })).toEqual(["/selected/one", "/selected/two"]);
     });
 
+    it("opens a path once when a direct tree command selects duplicate entries", async () => {
+      const open = spyOn(lumine.shell, "openPath").and.resolveTo();
+      const selection = main.consumeTreeViewSelection({
+        selectedPaths: () => [__filename, __filename],
+        getSelectionSnapshot: () => ({ count: 2 }),
+      });
+      const workspace = lumine.workspace.getElement();
+      jasmine.attachToDOM(workspace);
+      const tree = document.createElement("div");
+      tree.className = "tree-view";
+      workspace.appendChild(tree);
+
+      try {
+        await lumine.commands.dispatch(tree, "open-external:open");
+        expect(open).toHaveBeenCalledOnceWith(__filename);
+      } finally {
+        tree.remove();
+        selection.dispose();
+      }
+    });
+
     it("takes the active item everywhere else, including the application menu", async () => {
       await lumine.workspace.open(__filename);
       expect(main.pathsForEvent({ target: lumine.workspace.getElement() })).toEqual([__filename]);
@@ -294,6 +315,37 @@ describe("open-external", () => {
       expect(open).toHaveBeenCalledOnceWith(__filename);
     });
 
+    it("lets a second external service request complete while the first is pending", async () => {
+      jasmine.useRealClock();
+      const service = main.provideOpenExternal();
+      const reply = Promise.withResolvers();
+      const otherPath = require.resolve("../package.json");
+      const open = spyOn(lumine.shell, "openPath").and.callFake((filePath) =>
+        filePath === __filename ? reply.promise : Promise.resolve(),
+      );
+      let firstFinished = false;
+      let secondFinished = false;
+      const first = service.openExternal(__filename).then(() => {
+        firstFinished = true;
+      });
+      const second = service.openExternal(otherPath).then(() => {
+        secondFinished = true;
+      });
+
+      try {
+        await conditionPromise(
+          () => open.calls.count() === 2 && secondFinished,
+          "Second external service request completes while both have reached the system",
+        );
+        expect(firstFinished).toBe(false);
+        expect(open).toHaveBeenCalledWith(__filename);
+        expect(open).toHaveBeenCalledWith(otherPath);
+      } finally {
+        reply.resolve();
+        await Promise.all([first, second]);
+      }
+    });
+
     it("retains the system's refusal when the main process cannot open the path", async () => {
       spyOn(lumine.shell, "openPath").and.rejectWith(new Error("No association"));
       const warning = spyOn(lumine.notifications, "addWarning");
@@ -311,6 +363,15 @@ describe("open-external", () => {
       expect(await main.showInFolder(__filename)).toBe("");
 
       expect(show).toHaveBeenCalledOnceWith(__filename);
+    });
+
+    it("propagates a system reveal failure to the service caller", async () => {
+      spyOn(lumine.shell, "showItemInFolder").and.rejectWith(
+        new Error("The system could not reveal the file"),
+      );
+      await expectAsync(main.provideOpenExternal().showInFolder(__filename)).toBeRejectedWithError(
+        "The system could not reveal the file",
+      );
     });
   });
 

@@ -28,12 +28,9 @@ Commands available in `lumine-workspace`:
 
 The provided service exposes `openExternal(filePath)`, `showInFolder(filePath)`, and `registerHandler(handler)`. A custom handler must define a finite numeric `priority` and at least one operation. Higher-priority handlers run first; returning `null` or `undefined` passes the operation to the next handler.
 
-When Busy Signal is available, external opens and reveals report progress until the handler or system responds.
-
 ## Services
 
 - [`open-external`](docs/open-external.md): provided to open or reveal paths and register custom handlers for those operations.
-- `busy-signal`: consumed to report external opens and reveals in the status bar.
 - `tree-view.selection`: consumed to access the paths currently selected in the tree view.
 
 ## Contributing
