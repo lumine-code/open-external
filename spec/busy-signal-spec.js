@@ -40,7 +40,7 @@ describe("External opening progress", () => {
     return { active, lease };
   }
 
-  it("reports a direct tree command while the system is opening the path", async () => {
+  it("opens and reports a path once when a direct tree command selects duplicate entries", async () => {
     const { active } = provideBusySignal();
     const result = delay();
     const open = spyOn(lumine.shell, "openPath").and.returnValue(result.promise);
@@ -50,8 +50,8 @@ describe("External opening progress", () => {
     leases.add(
       new Disposable(() => tree.remove()),
       main.consumeTreeViewSelection({
-        selectedPaths: () => [__filename],
-        getSelectionSnapshot: () => ({ count: 1 }),
+        selectedPaths: () => [__filename, __filename],
+        getSelectionSnapshot: () => ({ count: 2 }),
       }),
     );
 
@@ -62,6 +62,7 @@ describe("External opening progress", () => {
 
     result.resolve();
     await opening;
+    expect(open).toHaveBeenCalledOnceWith(__filename);
     expect(active.size).toBe(0);
   });
 
