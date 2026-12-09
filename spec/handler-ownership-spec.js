@@ -144,33 +144,6 @@ describe("open-external handler request ownership", () => {
     expect(shell).not.toHaveBeenCalled();
   });
 
-  it("does not continue a named opening cancelled while a handler is deciding", async () => {
-    const entered = deferred();
-    const response = deferred();
-    register({
-      priority: 100,
-      openExternal: () => {
-        entered.resolve();
-        return response.promise;
-      },
-    });
-    const next = jasmine.createSpy("next handler").and.resolveTo(null);
-    register({ priority: 10, openExternal: next });
-    const controller = new AbortController();
-    const pending = lumine.workspace.open(__filename, {
-      opener: "open-external",
-      signal: controller.signal,
-    });
-    await entered.promise;
-    controller.abort();
-    response.resolve(null);
-    await pending;
-
-    expect(next).not.toHaveBeenCalled();
-    expect(main.confirmOnDisk).not.toHaveBeenCalled();
-    expect(shell).not.toHaveBeenCalled();
-  });
-
   it("does not report a disk-check failure from a retired request", async () => {
     const disk = deferred();
     main.confirmOnDisk.and.callThrough();

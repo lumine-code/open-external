@@ -80,7 +80,7 @@ describe("open-external", () => {
       ]);
       await lumine.workspace.open(__filename);
 
-      expect(open).toHaveBeenCalledOnceWith(__filename, undefined);
+      expect(open).toHaveBeenCalledOnceWith(__filename);
       expect(show).not.toHaveBeenCalled();
       expect(pane.getItems()).toEqual([]);
     });
@@ -90,11 +90,11 @@ describe("open-external", () => {
       const show = spyOn(main, "showInFolder").and.resolveTo("");
 
       await lumine.workspace.open(__filename, { opener: "open-external" });
-      expect(open).toHaveBeenCalledOnceWith(__filename, undefined);
+      expect(open).toHaveBeenCalledOnceWith(__filename);
       expect(show).not.toHaveBeenCalled();
 
       await lumine.workspace.open(__filename, { opener: "open-external:show" });
-      expect(show).toHaveBeenCalledOnceWith(__filename, undefined);
+      expect(show).toHaveBeenCalledOnceWith(__filename);
       expect(open).toHaveBeenCalledTimes(1);
       expect(pane.getItems()).toEqual([]);
     });
