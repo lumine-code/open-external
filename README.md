@@ -22,7 +22,7 @@ Commands available in `lumine-workspace`:
 - `open-external:open`: open externally,
 - `open-external:show`: reveal in the system file manager.
 
-`open-external:open` and `open-external:show` act on the tree view's selection when they come from the tree view, and on the active file everywhere else.
+`open-external:open` and `open-external:show` use the Tree View selection there. Elsewhere they use the target tab or the document in the command context.
 
 ## Usage
 

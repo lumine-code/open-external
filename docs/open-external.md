@@ -87,7 +87,7 @@ consumeOpenExternal(service) {
 
 Handlers form a chain ordered by descending priority. A handler claims the call by returning a value other than `null` or `undefined`; returning either of those — or not implementing that operation at all — passes it to the next one. A returned promise is awaited before its result is checked. The built-in platform behavior is the end of the chain, so declining always ends somewhere sensible.
 
-Use `lumine.shell.openApplication(executablePath, args, { cwd })` when a handler launches a specific application. It starts the executable directly from the main process, passes arguments literally without a shell, and resolves to its process ID after startup. This gives Windows a direct launch from the process that owns the editor window; activation remains subject to the operating system and the application. The default open and reveal operations also run through the editor's main-process shell service.
+Use `lumine.shell.openApplication(executablePath, args, { cwd })` when a handler launches a specific application. It starts the executable directly from the main process, passes arguments literally without a shell, and resolves to its process ID when the process is spawned. This gives Windows a direct launch from the process that owns the editor window. Activation remains subject to the operating system and the application. The default open and reveal operations also run through the editor's main-process shell service.
 
 Register a handler only when it can actually do the job. A handler that claims `showInFolder` and then fails silently leaves the user with nothing, because the platform fallback was skipped.
 
