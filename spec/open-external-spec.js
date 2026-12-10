@@ -142,25 +142,52 @@ describe("open-external", () => {
   });
 
   describe("choosing what a command acts on", () => {
-    let main;
+    let main, treeSelection;
 
     beforeEach(async () => {
       const pack = await lumine.packages.activatePackage("open-external");
       main = pack.mainModule;
-      main.consumeTreeViewSelection({ selectedPaths: () => ["/selected/one", "/selected/two"] });
+      treeSelection = main.consumeTreeViewSelection({
+        selectedPaths: () => ["/selected/one", "/selected/two"],
+        getSelectionSnapshot: () => ({ count: 2 }),
+        getEntryForTarget: () => ({ kind: "file", path: "/clicked/unselected" }),
+      });
     });
 
     afterEach(async () => {
       await lumine.packages.deactivatePackage("open-external");
     });
 
-    it("takes the tree view's selection when the dispatch came from there", () => {
+    it("acts on the selected group from a tree context menu until its service withdraws", async () => {
+      const workspace = lumine.workspace.getElement();
+      jasmine.attachToDOM(workspace);
+      await lumine.workspace.open(__filename, { opener: "text-editor" });
+      lumine.config.set("open-external.showTreeViewContextMenu", true);
+      const open = spyOn(main, "openExternal").and.resolveTo("");
       const row = document.createElement("li");
+      row.className = "file";
       const treeView = document.createElement("div");
       treeView.classList.add("tree-view");
       treeView.appendChild(row);
+      workspace.appendChild(treeView);
 
-      expect(main.pathsForEvent({ target: row })).toEqual(["/selected/one", "/selected/two"]);
+      const popup = lumine.contextMenu.show(row, lumine.contextMenu.templateForElement(row));
+      try {
+        const action = popup.rootList.items.find(
+          (item) => item.template.command === "open-external:open",
+        );
+        expect(action.enabled).toBe(true);
+        action.activate();
+        await Promise.resolve();
+        expect(open.calls.allArgs()).toEqual([["/selected/one"], ["/selected/two"]]);
+
+        treeSelection.dispose();
+        expect(lumine.commands.canDispatch(row, "open-external:open")).toBe(false);
+        expect(main.pathsForEvent({ target: row })).toEqual([]);
+      } finally {
+        popup.close();
+        treeView.remove();
+      }
     });
 
     it("opens a path once when a direct tree command selects duplicate entries", async () => {
@@ -200,19 +227,6 @@ describe("open-external", () => {
           context: { item: { getPath: () => "/clicked/image.png" } },
         }),
       ).toEqual(["/clicked/image.png"]);
-    });
-
-    it("uses the clicked tab's item without falling back from an unsaved tab", () => {
-      const tab = document.createElement("li");
-      tab.className = "tab";
-      tab.item = { getPath: () => "/clicked/document.txt" };
-      spyOn(lumine.workspace, "getActivePaneItem").and.returnValue({
-        getPath: () => "/unrelated/active.txt",
-      });
-
-      expect(main.pathsForEvent({ target: tab })).toEqual(["/clicked/document.txt"]);
-      tab.item = { getPath: () => undefined };
-      expect(main.pathsForEvent({ target: tab })).toEqual([]);
     });
 
     it("says why it refused when the active file is unsaved", () => {
@@ -376,25 +390,29 @@ describe("open-external", () => {
   });
 
   describe("revealing the file a tab names", () => {
-    let tab;
+    let main, activeEditor, pane, tab, target, registration;
 
     beforeEach(async () => {
-      await lumine.packages.activatePackage("open-external");
-      jasmine.attachToDOM(lumine.workspace.getElement());
-
-      // A tab of the real shape rather than the `tabs` package's: this is here
-      // to pin the selector, and the package under test must not gain a
-      // dependency to say so. It stays out of the document, because both
-      // lookups below only walk parents and match selectors, while an attached
-      // `lumine-pane` would run a connected callback with no model behind it.
-      const pane = document.createElement("lumine-pane");
-      pane.setAttribute("data-active-item-path", __filename);
+      main = (await lumine.packages.activatePackage("open-external")).mainModule;
+      const workspace = lumine.workspace;
+      jasmine.attachToDOM(workspace.getElement());
+      const representedEditor = await workspace.open(__filename, { opener: "text-editor" });
+      activeEditor = await workspace.open(require.resolve("../package.json"), {
+        opener: "text-editor",
+      });
+      pane = workspace.paneForItem(representedEditor);
       tab = document.createElement("li");
-      tab.classList.add("tab", "active");
-      pane.appendChild(tab);
+      tab.className = "tab";
+      target = document.createElement("span");
+      target.textContent = "File";
+      tab.appendChild(target);
+      pane.getElement().appendChild(tab);
+      registration = workspace.addPaneItemTarget(tab, representedEditor);
     });
 
     afterEach(async () => {
+      registration.dispose();
+      tab.remove();
       await lumine.packages.deactivatePackage("open-external");
     });
 
@@ -410,14 +428,37 @@ describe("open-external", () => {
       expect(names).toContain("open-external:open");
     });
 
-    it("offers only revealing in the tab's context menu", () => {
-      const labels = lumine.contextMenu
-        .templateForElement(tab)
-        .filter((item) => item.visible !== false)
-        .map((item) => item.label);
+    it("reveals the clicked inactive tab's path from its context menu", async () => {
+      const show = spyOn(main, "showInFolder").and.resolveTo("");
+      const template = lumine.contextMenu.templateForElement(target);
+      const popup = lumine.contextMenu.show(target, template);
+      try {
+        const action = popup.rootList.items.find(
+          (item) => item.template.command === "open-external:show",
+        );
+        expect(template.some((item) => item.command === "open-external:open")).toBe(false);
+        expect(action.enabled).toBe(true);
+        action.activate();
+        await Promise.resolve();
+        expect(show).toHaveBeenCalledOnceWith(__filename);
+        expect(pane.getActiveItem()).toBe(activeEditor);
+      } finally {
+        popup.close();
+      }
+    });
 
-      expect(labels).toContain("Show in Folder");
-      expect(labels).not.toContain("Open Externally");
+    it("leaves the action unavailable for an unsaved item or a retired registration", async () => {
+      const workspace = lumine.workspace;
+      const unsavedEditor = await workspace.open();
+      pane.activateItem(activeEditor);
+      registration.dispose();
+      registration = workspace.addPaneItemTarget(tab, unsavedEditor);
+
+      expect(main.pathsForEvent({ target: target.firstChild })).toEqual([]);
+      expect(lumine.commands.canDispatch(target, "open-external:show")).toBe(false);
+      registration.dispose();
+      expect(lumine.commands.canDispatch(target, "open-external:show")).toBe(false);
+      expect(pane.getActiveItem()).toBe(activeEditor);
     });
 
     it("leaves revealing out of an editor's context menu", async () => {
