@@ -34,6 +34,7 @@ describe("open-external", () => {
         {
           id: "open-external",
           label: "Open Externally",
+          description: "Open the file or folder with its default application.",
           isDefault: false,
           destinations: ["current"],
           sideEffect: true,
@@ -41,6 +42,7 @@ describe("open-external", () => {
         {
           id: "open-external:show",
           label: "Show in Folder",
+          description: "Select the file or folder in the system file manager.",
           isDefault: false,
           destinations: ["current"],
           sideEffect: true,
@@ -60,6 +62,7 @@ describe("open-external", () => {
         {
           id: "open-external",
           label: "Open Externally",
+          description: "Open the file or folder with its default application.",
           isDefault: true,
           destinations: ["current"],
           sideEffect: true,
@@ -67,6 +70,7 @@ describe("open-external", () => {
         {
           id: "open-external:show",
           label: "Show in Folder",
+          description: "Select the file or folder in the system file manager.",
           isDefault: false,
           destinations: ["current"],
           sideEffect: true,
@@ -109,13 +113,14 @@ describe("open-external", () => {
       expect(lumine.workspace.getAvailablePathOpeners(folder, { pathKind: "directory" })).toEqual([
         {
           id: "project-folder",
-          label: "Project Folder",
+          label: "Project Root",
           isDefault: true,
           destinations: ["current", "new-window"],
         },
         {
           id: "open-external",
           label: "Open Externally",
+          description: "Open the file or folder with its default application.",
           isDefault: false,
           destinations: ["current"],
           sideEffect: true,
@@ -123,6 +128,7 @@ describe("open-external", () => {
         {
           id: "open-external:show",
           label: "Show in Folder",
+          description: "Select the file or folder in the system file manager.",
           isDefault: false,
           destinations: ["current"],
           sideEffect: true,
