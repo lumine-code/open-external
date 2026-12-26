@@ -32,10 +32,7 @@ describe("open-external handler request ownership", () => {
     response.resolve(null);
     await pending;
 
-    assert.deepEqual(
-      next.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(next), [[file]]);
     assert.equal(shell.mock.callCount(), 0);
   });
 
@@ -68,16 +65,10 @@ describe("open-external handler request ownership", () => {
     await pending;
 
     assert.equal(first.mock.callCount(), 1);
-    assert.deepEqual(
-      next.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(next), [[file]]);
     assert.equal(newest.mock.callCount(), 0);
     await service.openExternal(file);
-    assert.deepEqual(
-      newest.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(newest), [[file]]);
   });
 
   it("skips a handler retired before its turn and uses the normal fallback", async (t) => {
@@ -90,10 +81,7 @@ describe("open-external handler request ownership", () => {
     await pending;
 
     assert.equal(removed.mock.callCount(), 0);
-    assert.deepEqual(
-      shell.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(shell), [[file]]);
   });
 
   it("preserves an accepted completion from an already-invoked retired handler", async (t) => {
@@ -122,10 +110,7 @@ describe("open-external handler request ownership", () => {
     await pending;
 
     assert.equal(error.mock.callCount(), 0);
-    assert.deepEqual(
-      next.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(next), [[file]]);
   });
 
   it("preserves logging and fallback after a current handler failure", async (t) => {
@@ -134,14 +119,10 @@ describe("open-external handler request ownership", () => {
     const error = t.mock.method(console, "error", () => {});
     await service.openExternal(file);
 
-    assert.deepEqual(
-      error.mock.calls.map((call) => call.arguments),
-      [["Error in open-external openExternal handler:", failure]],
-    );
-    assert.deepEqual(
-      shell.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(error), [
+      ["Error in open-external openExternal handler:", failure],
+    ]);
+    assert.deepEqual(globalThis.callArgs(shell), [[file]]);
   });
 
   it("does not invoke old handlers or platform fallback after package deactivation", async (t) => {
@@ -179,10 +160,7 @@ describe("open-external handler request ownership", () => {
     const warning = t.mock.method(lumine.notifications, "addWarning", () => {});
     const pending = service.openExternal(file);
     await flushMicrotasks();
-    assert.deepEqual(
-      shell.mock.calls.map((call) => call.arguments),
-      [[file]],
-    );
+    assert.deepEqual(globalThis.callArgs(shell), [[file]]);
 
     await lumine.packages.deactivatePackage("open-external");
     response.reject(new Error("retired system request"));

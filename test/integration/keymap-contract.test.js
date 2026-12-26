@@ -72,17 +72,11 @@ describe("open-external surface shortcuts", () => {
   async function expectActions(target, filePath, key, openModifiers, showModifiers) {
     press(target, key, openModifiers);
     await flushMicrotasks();
-    assert.deepEqual(
-      main.openExternal.mock.calls.map((call) => call.arguments),
-      [[filePath]],
-    );
+    assert.deepEqual(globalThis.callArgs(main.openExternal), [[filePath]]);
     assert.equal(main.showInFolder.mock.callCount(), 0);
     press(target, key, showModifiers);
     await flushMicrotasks();
-    assert.deepEqual(
-      main.showInFolder.mock.calls.map((call) => call.arguments),
-      [[filePath]],
-    );
+    assert.deepEqual(globalThis.callArgs(main.showInFolder), [[filePath]]);
     assert.equal(main.openExternal.mock.callCount(), 1);
   }
 

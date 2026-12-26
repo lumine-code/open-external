@@ -1,6 +1,5 @@
 const { describe, it, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 describe("open-external", () => {
   it("activates and deactivates cleanly", async () => {
     await lumine.packages.activatePackage("open-external");
@@ -87,10 +86,7 @@ describe("open-external", () => {
       ]);
       await lumine.workspace.open(__filename);
 
-      assert.deepEqual(
-        open.mock.calls.map((call) => call.arguments),
-        [[__filename]],
-      );
+      assert.deepEqual(globalThis.callArgs(open), [[__filename]]);
       assert.equal(show.mock.callCount(), 0);
       assert.deepEqual(pane.getItems(), []);
     });
@@ -100,17 +96,11 @@ describe("open-external", () => {
       const show = t.mock.method(main, "showInFolder", async () => "");
 
       await lumine.workspace.open(__filename, { opener: "open-external" });
-      assert.deepEqual(
-        open.mock.calls.map((call) => call.arguments),
-        [[__filename]],
-      );
+      assert.deepEqual(globalThis.callArgs(open), [[__filename]]);
       assert.equal(show.mock.callCount(), 0);
 
       await lumine.workspace.open(__filename, { opener: "open-external:show" });
-      assert.deepEqual(
-        show.mock.calls.map((call) => call.arguments),
-        [[__filename]],
-      );
+      assert.deepEqual(globalThis.callArgs(show), [[__filename]]);
       assert.equal(open.mock.callCount(), 1);
       assert.deepEqual(pane.getItems(), []);
     });
@@ -200,10 +190,7 @@ describe("open-external", () => {
         assert.equal(action.enabled, true);
         action.activate();
         await Promise.resolve();
-        assert.deepEqual(
-          open.mock.calls.map((call) => call.arguments),
-          [["/selected/one"], ["/selected/two"]],
-        );
+        assert.deepEqual(globalThis.callArgs(open), [["/selected/one"], ["/selected/two"]]);
 
         treeSelection.dispose();
         assert.equal(lumine.commands.canDispatch(row, "open-external:open"), false);
@@ -228,10 +215,7 @@ describe("open-external", () => {
 
       try {
         await lumine.commands.dispatch(tree, "open-external:open");
-        assert.deepEqual(
-          open.mock.calls.map((call) => call.arguments),
-          [[__filename]],
-        );
+        assert.deepEqual(globalThis.callArgs(open), [[__filename]]);
       } finally {
         tree.remove();
         selection.dispose();
@@ -318,7 +302,7 @@ describe("open-external", () => {
 
     it("stays quiet for a path that is there", async () => {
       assert.equal(await main.confirmOnDisk(__filename, "show"), true);
-      assert.ok(warnings.length === 0);
+      assert.equal(warnings.length, 0);
     });
 
     // A handler may serve paths that were never on this filesystem, so the
@@ -336,7 +320,7 @@ describe("open-external", () => {
       await main.showInFolder("remote://never/on/disk");
 
       assert.deepEqual(shown, ["remote://never/on/disk"]);
-      assert.ok(warnings.length === 0);
+      assert.equal(warnings.length, 0);
     });
   });
 
@@ -356,10 +340,7 @@ describe("open-external", () => {
 
       assert.equal(await main.openExternal(__filename), "");
 
-      assert.deepEqual(
-        open.mock.calls.map((call) => call.arguments),
-        [[__filename]],
-      );
+      assert.deepEqual(globalThis.callArgs(open), [[__filename]]);
     });
 
     it("lets a second external service request complete while the first is pending", async (t) => {
@@ -384,8 +365,8 @@ describe("open-external", () => {
           "Second external service request completes while both have reached the system",
         );
         assert.equal(firstFinished, false);
-        assert.ok(open.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [__filename])));
-        assert.ok(open.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [otherPath])));
+        globalThis.assertCalledWith(open, __filename);
+        globalThis.assertCalledWith(open, otherPath);
       } finally {
         reply.resolve();
         await Promise.all([first, second]);
@@ -400,17 +381,14 @@ describe("open-external", () => {
 
       assert.equal(await main.openExternal(__filename), "No association");
 
-      assert.deepEqual(
-        warning.mock.calls.map((call) => call.arguments),
+      assert.deepEqual(globalThis.callArgs(warning), [
         [
-          [
-            "Could not open the file externally",
-            {
-              detail: `${__filename}\n\nNo association`,
-            },
-          ],
+          "Could not open the file externally",
+          {
+            detail: `${__filename}\n\nNo association`,
+          },
         ],
-      );
+      ]);
     });
 
     it("reveals the path through the editor's shell service", async (t) => {
@@ -418,10 +396,7 @@ describe("open-external", () => {
 
       assert.equal(await main.showInFolder(__filename), "");
 
-      assert.deepEqual(
-        show.mock.calls.map((call) => call.arguments),
-        [[__filename]],
-      );
+      assert.deepEqual(globalThis.callArgs(show), [[__filename]]);
     });
 
     it("propagates a system reveal failure to the service caller", async (t) => {
@@ -490,10 +465,7 @@ describe("open-external", () => {
         assert.equal(action.enabled, true);
         action.activate();
         await Promise.resolve();
-        assert.deepEqual(
-          show.mock.calls.map((call) => call.arguments),
-          [[__filename]],
-        );
+        assert.deepEqual(globalThis.callArgs(show), [[__filename]]);
         assert.equal(pane.getActiveItem(), activeEditor);
       } finally {
         popup.close();
