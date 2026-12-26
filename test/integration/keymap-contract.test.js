@@ -1,9 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("open-external surface shortcuts", () => {
   let main, editor, treeView, selection, items, panels;
 
-  beforeEach(async () => {
-    jasmine.useRealClock();
-    jasmine.attachToDOM(lumine.workspace.getElement());
+  beforeEach(async (t) => {
+    globalThis.attachToDOM(lumine.workspace.getElement());
     main = (await lumine.packages.activatePackage("open-external")).mainModule;
     editor = await lumine.workspace.open(__filename, { opener: "text-editor" });
     selection = main.consumeTreeViewSelection({
@@ -16,8 +17,8 @@ describe("open-external surface shortcuts", () => {
     lumine.workspace.getElement().appendChild(treeView);
     items = [];
     panels = [];
-    spyOn(main, "openExternal").and.resolveTo("");
-    spyOn(main, "showInFolder").and.resolveTo("");
+    t.mock.method(main, "openExternal", async () => "");
+    t.mock.method(main, "showInFolder", async () => "");
   });
 
   afterEach(async () => {
@@ -59,23 +60,30 @@ describe("open-external surface shortcuts", () => {
 
   function expectUnbound(target, keystrokes) {
     for (const keystroke of keystrokes) {
-      expect(
+      assert.equal(
         lumine.keymaps
           .findKeyBindings({ target, keystrokes: keystroke })
           .some((binding) => binding.command.startsWith("open-external:")),
-      ).toBe(false);
+        false,
+      );
     }
   }
 
   async function expectActions(target, filePath, key, openModifiers, showModifiers) {
     press(target, key, openModifiers);
     await flushMicrotasks();
-    expect(main.openExternal).toHaveBeenCalledOnceWith(filePath);
-    expect(main.showInFolder).not.toHaveBeenCalled();
+    assert.deepEqual(
+      main.openExternal.mock.calls.map((call) => call.arguments),
+      [[filePath]],
+    );
+    assert.equal(main.showInFolder.mock.callCount(), 0);
     press(target, key, showModifiers);
     await flushMicrotasks();
-    expect(main.showInFolder).toHaveBeenCalledOnceWith(filePath);
-    expect(main.openExternal).toHaveBeenCalledTimes(1);
+    assert.deepEqual(
+      main.showInFolder.mock.calls.map((call) => call.arguments),
+      [[filePath]],
+    );
+    assert.equal(main.openExternal.mock.callCount(), 1);
   }
 
   for (const [label, className] of [
@@ -96,7 +104,7 @@ describe("open-external surface shortcuts", () => {
         ["ctrl-alt-f12", "open-external:open"],
         ["alt-shift-f12", "open-external:show"],
       ]) {
-        expect(lumine.keymaps.findKeyBindings({ target, keystrokes })[0]?.command).toBe(command);
+        assert.equal(lumine.keymaps.findKeyBindings({ target, keystrokes })[0]?.command, command);
       }
       expectUnbound(target, [
         "alt-f12",
@@ -113,7 +121,7 @@ describe("open-external surface shortcuts", () => {
         { ctrlKey: true, altKey: true },
         { altKey: true, shiftKey: true },
       );
-      expect(editor.getText()).toBe(originalText);
+      assert.equal(editor.getText(), originalText);
     });
   }
 
@@ -123,7 +131,7 @@ describe("open-external surface shortcuts", () => {
       ["ctrl-alt-enter", "open-external:open"],
       ["alt-shift-enter", "open-external:show"],
     ]) {
-      expect(lumine.keymaps.findKeyBindings({ target, keystrokes })[0]?.command).toBe(command);
+      assert.equal(lumine.keymaps.findKeyBindings({ target, keystrokes })[0]?.command, command);
     }
     expectUnbound(target, [
       "ctrl-alt-f12",
@@ -143,13 +151,13 @@ describe("open-external surface shortcuts", () => {
 
   it("uses the targeted center split item even while another pane is active", async () => {
     const activePane = lumine.workspace.getActivePane();
-    const filePath = require.resolve("../package.json");
+    const filePath = require.resolve("../../package.json");
     const item = createItem("generic-pane-item", filePath);
     const otherPane = activePane.splitRight({ items: [item], activate: false });
 
-    expect(lumine.workspace.getActivePane()).toBe(activePane);
-    expect(lumine.workspace.getActivePaneItem()).toBe(editor);
-    expect(otherPane.getActiveItem()).toBe(item);
+    assert.equal(lumine.workspace.getActivePane(), activePane);
+    assert.equal(lumine.workspace.getActivePaneItem(), editor);
+    assert.equal(otherPane.getActiveItem(), item);
     await expectActions(
       item.firstChild,
       filePath,
@@ -180,7 +188,7 @@ describe("open-external surface shortcuts", () => {
       press(target, "F12", { altKey: true, shiftKey: true });
     }
     await flushMicrotasks();
-    expect(main.openExternal).not.toHaveBeenCalled();
-    expect(main.showInFolder).not.toHaveBeenCalled();
+    assert.equal(main.openExternal.mock.callCount(), 0);
+    assert.equal(main.showInFolder.mock.callCount(), 0);
   });
 });

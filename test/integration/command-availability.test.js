@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { CompositeDisposable } = require("lumine");
 describe("External path command availability", () => {
   let main, target, leases, snapshot;
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     main = (await lumine.packages.activatePackage("open-external")).mainModule;
     target = document.createElement("div");
     target.className = "tree-view";
@@ -28,19 +30,20 @@ describe("External path command availability", () => {
     leases.add(main.consumeTreeViewSelection(first));
     const latest = main.consumeTreeViewSelection(second);
     leases.add(latest);
-    expect(lumine.commands.canDispatch(target, "open-external:open")).toBe(false);
+    assert.equal(lumine.commands.canDispatch(target, "open-external:open"), false);
     latest.dispose();
-    expect(lumine.commands.canDispatch(target, "open-external:open")).toBe(true);
-    expect(main.pathsForEvent({ target })).toEqual([__filename]);
+    assert.equal(lumine.commands.canDispatch(target, "open-external:open"), true);
+    assert.deepEqual(main.pathsForEvent({ target }), [__filename]);
   });
 
   it("requires an actual cached target path while preserving the global toggle", () => {
-    expect(lumine.commands.canDispatch(lumine.workspace.getElement(), "open-external:open")).toBe(
+    assert.equal(
+      lumine.commands.canDispatch(lumine.workspace.getElement(), "open-external:open"),
       false,
     );
-    expect(lumine.commands.canDispatch(target, "open-external:show")).toBe(false);
+    assert.equal(lumine.commands.canDispatch(target, "open-external:show"), false);
     snapshot = { count: 1 };
-    expect(lumine.commands.canDispatch(target, "open-external:show")).toBe(true);
-    expect(lumine.commands.canDispatch(target, "open-external:toggle")).toBe(true);
+    assert.equal(lumine.commands.canDispatch(target, "open-external:show"), true);
+    assert.equal(lumine.commands.canDispatch(target, "open-external:toggle"), true);
   });
 });
